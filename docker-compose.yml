@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+  # Ollama service
+  ollama:
+    image: ollama/ollama:latest
+    container_name: nexus-ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # Nexus UI
+  nexus-ui:
+    build: .
+    container_name: nexus-ui
+    depends_on:
+      - ollama
+      - redis
+    ports:
+      - "8501:8501"
+    environment:
+      - MODE=ui
+      - OLLAMA_URL=http://ollama:11434
+      - NEXUS_ENABLE_GUARDRAILS=true
+      - NEXUS_LOG_LEVEL=INFO
+      - DISPLAY=:99
+    volumes:
+      - ./logs:/app/logs
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    restart: unless-stopped
+    networks:
+      - nexus-network
+
+  # Nexus API
+  nexus-api:
+    build: .
+    container_name: nexus-api
+    depends_on:
+      - ollama
+      - redis
+    ports:
+      - "8000:8000"
+    environment:
+      - MODE=api
+      - OLLAMA_URL=http://ollama:11434
+      - NEXUS_API_KEY=${NEXUS_API_KEY:-your-secret-key-here}
+      - NEXUS_LOG_LEVEL=INFO
+      - DISPLAY=:99
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - nexus-network
+
+  # Redis for job management
+  redis:
+    image: redis:7-alpine
+    container_name: nexus-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - nexus-network
+
+  # Prometheus for monitoring (optional)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: nexus-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    restart: unless-stopped
+    networks:
+      - nexus-network
+
+volumes:
+  ollama_data:
+  redis_data:
+  prometheus_data:
+
+networks:
+  nexus-network:
+    driver: bridge

@@ -1,0 +1,26 @@
+# Core Dependencies
+pillow==11.0.0
+pyautogui==0.9.54
+httpx==0.27.2
+pydantic==2.9.2
+python-dotenv==1.0.1
+
+# UI & API
+streamlit
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+
+# Observability & Monitoring
+opentelemetry-api==1.28.2
+opentelemetry-sdk==1.28.2
+opentelemetry-instrumentation==0.49b2
+prometheus-client==0.21.0
+
+# Production Utilities
+redis==5.2.0
+tenacity==9.0.0
+pyyaml==6.0.2
+
+# Optional: GPU acceleration
+# torch==2.5.1
+# torchvision==0.20.1
